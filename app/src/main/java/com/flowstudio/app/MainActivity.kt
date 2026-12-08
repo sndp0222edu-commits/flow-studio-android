@@ -142,7 +142,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        flowWebView.loadUrl("https://labs.google/fx/tools/flow")
+        flowWebView.loadUrl("https://flow.google.com/")
     }
 
     @SuppressLint("SetJavaScriptEnabled")

@@ -60,12 +60,17 @@
     },
     scripting: {
       async executeScript(injection) {
+        if (injection.files && injection.files.length) {
+          const res = await bridgeAsync('scripting.executeFiles', {
+            tabId: injection.target?.tabId || 1,
+            files: injection.files
+          });
+          return [{ result: res }];
+        }
         let code = '';
         if (typeof injection.func === 'function') {
           const argsJson = JSON.stringify(injection.args || []);
           code = `(${injection.func.toString()}).apply(null, ${argsJson})`;
-        } else if (injection.files && injection.files.length) {
-          return [{ result: null }];
         }
         const res = await bridgeAsync('scripting.executeScript', {
           tabId: injection.target?.tabId || 1,

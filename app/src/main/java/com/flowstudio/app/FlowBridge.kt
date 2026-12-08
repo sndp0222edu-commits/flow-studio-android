@@ -3,7 +3,10 @@ package com.flowstudio.app
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Base64
+import android.view.MotionEvent
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import kotlinx.coroutines.CompletableDeferred
@@ -71,7 +74,7 @@ class FlowBridge(
         val payload = try { JSONObject(payloadJson) } catch (_: Exception) { JSONObject() }
         when (method) {
             "tabs.query" -> mainHandler.post {
-                val url = flowWebView.url ?: "https://labs.google/fx/tools/flow"
+                val url = flowWebView.url ?: "https://flow.google.com/"
                 val arr = JSONArray().put(
                     JSONObject().put("id", 1).put("url", url).put("active", true)
                 )
@@ -83,6 +86,28 @@ class FlowBridge(
                 if (url.isNotEmpty()) flowWebView.loadUrl(url)
                 val tab = JSONObject().put("id", 1).put("url", url.ifEmpty { flowWebView.url })
                 resolveBridge(callId, tab.toString(), null)
+            }
+
+            "scripting.executeFiles" -> {
+                val files = payload.optJSONArray("files") ?: JSONArray()
+                Thread {
+                    try {
+                        val sb = StringBuilder()
+                        for (i in 0 until files.length()) {
+                            val name = files.getString(i).trimStart('/')
+                            val js = context.assets.open("flow-extension/$name").bufferedReader().use { it.readText() }
+                            sb.append(js).append("\n")
+                        }
+                        val combined = sb.toString()
+                        mainHandler.post {
+                            flowWebView.evaluateJavascript(combined) {
+                                resolveBridge(callId, "true", null)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        resolveBridge(callId, null, e.message ?: "Failed to inject files")
+                    }
+                }.start()
             }
 
             "scripting.executeScript" -> {
@@ -166,11 +191,44 @@ class FlowBridge(
                 resolveBridge(callId, arr.toString(), null)
             }
 
+            "antigem.automation" -> {
+                if (payload.has("tap")) {
+                    val tap = payload.getJSONObject("tap")
+                    val fx = tap.optDouble("fx", 0.5).toFloat()
+                    val fy = tap.optDouble("fy", 0.5).toFloat()
+                    mainHandler.post {
+                        val w = flowWebView.width.coerceAtLeast(1)
+                        val h = flowWebView.height.coerceAtLeast(1)
+                        val x = fx * w
+                        val y = fy * h
+                        val downTime = SystemClock.uptimeMillis()
+                        val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0)
+                        val up = MotionEvent.obtain(downTime, downTime + 50, MotionEvent.ACTION_UP, x, y, 0)
+                        flowWebView.dispatchTouchEvent(down)
+                        flowWebView.dispatchTouchEvent(up)
+                        down.recycle()
+                        up.recycle()
+                        resolveBridge(callId, "{}", null)
+                    }
+                } else {
+                    resolveBridge(callId, "{}", null)
+                }
+            }
+
             "antigem.download" -> Thread {
                 try {
                     val urlStr = payload.getString("url")
                     val dest = resolvePath(payload.optString("path", "download_${System.currentTimeMillis()}"))
+                    val reuse = payload.optBoolean("reuse", false)
+                    if (reuse && dest.exists() && dest.length() > 0) {
+                        resolveBridge(callId, JSONObject().put("path", dest.absolutePath).toString(), null)
+                        return@Thread
+                    }
                     val conn = URL(urlStr).openConnection() as HttpURLConnection
+                    val cookie = CookieManager.getInstance().getCookie(urlStr)
+                    if (!cookie.isNullOrEmpty()) {
+                        conn.setRequestProperty("Cookie", cookie)
+                    }
                     conn.connect()
                     conn.inputStream.use { input ->
                         dest.outputStream().use { output -> input.copyTo(output) }
