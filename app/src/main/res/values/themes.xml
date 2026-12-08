@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.FlowStudio" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#8AB4F8</item>
+        <item name="colorOnPrimary">#002F65</item>
+        <item name="colorSecondary">#C2E7FF</item>
+        <item name="android:statusBarColor">#121318</item>
+        <item name="android:navigationBarColor">#121318</item>
+        <item name="android:windowBackground">#121318</item>
+    </style>
+</resources>

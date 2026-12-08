@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Flow Extension Runner</title>
+</head>
+<body>
+  <script src="./chrome-shim.js"></script>
+  <script type="module">
+    import './service-worker.js';
+    window.AndroidBridge?.onExtensionReady?.();
+  </script>
+</body>
+</html>

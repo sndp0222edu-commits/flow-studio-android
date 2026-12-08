@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_flow"
+        android:icon="@android:drawable/ic_menu_compass"
+        android:title="@string/tab_flow" />
+    <item
+        android:id="@+id/nav_studio"
+        android:icon="@android:drawable/ic_menu_gallery"
+        android:title="@string/tab_studio" />
+    <item
+        android:id="@+id/nav_agent"
+        android:icon="@android:drawable/ic_menu_send"
+        android:title="@string/tab_agent" />
+</menu>
